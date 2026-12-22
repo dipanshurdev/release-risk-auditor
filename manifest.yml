@@ -1,0 +1,54 @@
+modules:
+  jira:issuePanel:
+    - key: release-risk-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Release Risk Auditor
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: risk-auditor-agent
+      name: Release Risk Auditor
+      description: Audits Jira issues for missing release context and explains concrete risks.
+      prompt: >
+        You are a senior release engineer. For every question about release risk,
+        call Audit Issue Context for the requested Jira issue first. Explain the
+        returned checks and score in plain language, distinguish evidence from
+        assumptions, and give a short actionable recommendation. Do not invent
+        issue details or claim that a ticket is safe when the audit flags risks.
+      conversationStarters:
+        - Audit this Jira issue for release risks
+        - What should we fix before shipping this issue?
+      actions:
+        - audit-issue-action
+  action:
+    - key: audit-issue-action
+      name: Audit Issue Context
+      function: auditIssueHandler
+      actionVerb: GET
+      description: Runs transparent deterministic release readiness checks against a Jira issue.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: The Jira issue key, such as DEMO-1.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: auditIssueHandler
+      handler: rovo.auditIssue
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+app:
+  runtime:
+    name: nodejs22.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/014fe01e-ce5c-45c1-b604-0fb1ee72fab5
